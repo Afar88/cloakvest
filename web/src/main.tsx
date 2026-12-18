@@ -51,6 +51,7 @@ function Landing() {
         <h1>You wouldn't publish your payroll<br />to prove you <em>paid it.</em></h1>
         <p>CloakVest is token vesting where amounts stay encrypted on-chain, beneficiaries claim with post-quantum signatures, and auditors see exactly what you choose — nothing more.</p>
         <a className="cta-btn" href="/app.html">Try the live demo</a>
+        <p style={{marginTop: 12, fontSize: 13, color: "var(--muted)"}}>No wallet setup needed — the demo uses a shared, pre-funded testnet wallet. Generate a post-quantum key, create an encrypted allocation, claim it, decrypt it as an auditor — all in a minute.</p>
       </div>
       <div className="quote">
         “Verify what matters. Reveal only what is necessary.”

@@ -4,6 +4,29 @@
 
 > Verify what matters. Reveal only what is necessary. — BNB Chain privacy whitepaper
 
+## For judges — try it in 60 seconds
+
+**Live app: https://cloakvest.vercel.app** (landing) · **https://cloakvest.vercel.app/app.html** (the app)
+
+No wallet, no signup, no setup: the demo uses a shared testnet-only wallet, pre-funded with testnet gas — just click through. Suggested path:
+
+1. **Generate post-quantum key** — one click, ML-DSA-65 keypair created in your browser (never leaves the device)
+2. **Company tab** — paste your key hash ("use my browser's PQ key"), pick an amount, set **0 days** for instant unlock, create the allocation. The amount is encrypted in your browser via the Zama relayer before it ever leaves — the chain stores only a ciphertext.
+3. **Beneficiary tab** — your allocation is open. **Claim with post-quantum signature** — the ML-DSA-65 signature is verified inside the contract on-chain.
+4. **Company tab → Grant selective disclosure** on your allocation id (leave the address empty to grant yourself), then **Auditor tab → Decrypt granted amount** — watch the ciphertext become a number only because you were explicitly granted access.
+
+Live contracts on BSC testnet (chainId 97):
+
+| Contract | Address |
+| --- | --- |
+| CloakVest | [`0xf29e8D588b277Dbcab18C41262B2781cDbF3D816`](https://testnet.bscscan.com/address/0xf29e8D588b277Dbcab18C41262B2781cDbF3D816) |
+| Confidential token (mock) | [`0xcced5fB88F58f93C362A747510075C014d277071`](https://testnet.bscscan.com/address/0xcced5fB88F58f93C362A747510075C014d277071) |
+| ML-DSA verifier | [`0x388A76003a5abB2a8E6713AF6976720143a35Ae2`](https://testnet.bscscan.com/address/0x388A76003a5abB2a8E6713AF6976720143a35Ae2) |
+
+Proof transactions: post-quantum claim verified on-chain — [`0xe71269cf…`](https://testnet.bscscan.com/tx/0xe71269cf5d329244d8e608b4ca8999ae62137d80357b6c43171628fe7d302e3f) (9.46M gas of Solidity ML-DSA verification; the Hooke precompile does it for 9,000) · encrypted allocation creation — [`0x1a14b115…`](https://testnet.bscscan.com/tx/0x1a14b1155821847041ce538201c7afbc2e6b2f02366745543394c4ae18042904) · browser-driven PQ claim — [`0x1bc2269f…`](https://testnet.bscscan.com/tx/0x1bc2269f3f9e169997c55b1a04157c429a3fc2b01b8e4c5f6ea08d68de3fce92)
+
+---
+
 CloakVest is a vesting vault where allocation amounts are encrypted on-chain with Zama FHE, beneficiaries claim with post-quantum ML-DSA-65 signatures verified on-chain, and companies can grant auditors selective, per-allocation decryption.
 
 ## Why
