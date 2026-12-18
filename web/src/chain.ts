@@ -6,9 +6,9 @@ export const RPC_URL = 'https://data-seed-prebsc-1-s1.binance.org:8545'
 
 // filled in after deployment (scripts/deploy.sh prints these)
 export const ADDRESSES = {
-  verifier: '',
-  token: '',
-  vest: '',
+  verifier: '0x388A76003a5abB2a8E6713AF6976720143a35Ae2',
+  token: '0xcced5fB88F58f93C362A747510075C014d277071',
+  vest: '0xf29e8D588b277Dbcab18C41262B2781cDbF3D816',
 }
 
 export const VEST_ABI = [
