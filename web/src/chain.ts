@@ -43,7 +43,8 @@ export async function signer(): Promise<ethers.Signer> {
   }
   let key = localStorage.getItem('cloakvest_demo_key')
   if (!key) {
-    key = ethers.Wallet.createRandom().privateKey
+    // shared testnet-only demo wallet, pre-funded with test gas — visitors click straight through
+    key = '0x866c694544ba39476967009fa3c2ca0b43f329b6f9d6f73306ae3561229c1368'
     localStorage.setItem('cloakvest_demo_key', key)
   }
   return new ethers.Wallet(key, provider())

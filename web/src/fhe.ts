@@ -27,9 +27,12 @@ async function buildSdk() {
   const publicClient = createPublicClient({ chain, transport: http() }) as any
   const walletClient: WalletClient = createWalletClient({ account, chain, transport: http() }) as any
   const storage = {
-    getItem: (k: string) => Promise.resolve(localStorage.getItem(k)),
-    setItem: (k: string, v: string) => { localStorage.setItem(k, v); return Promise.resolve() },
-    removeItem: (k: string) => { localStorage.removeItem(k); return Promise.resolve() },
+    get: (k: string) => Promise.resolve(localStorage.getItem('zama_' + k)),
+    set: (k: string, v: string) => { localStorage.setItem('zama_' + k, v); return Promise.resolve() },
+    delete: (k: string) => { localStorage.removeItem('zama_' + k); return Promise.resolve() },
+    getItem: (k: string) => Promise.resolve(localStorage.getItem('zama_' + k)),
+    setItem: (k: string, v: string) => { localStorage.setItem('zama_' + k, v); return Promise.resolve() },
+    removeItem: (k: string) => { localStorage.removeItem('zama_' + k); return Promise.resolve() },
   } as any
   return new ZamaSDK(createConfig({
     chains: [chain],
