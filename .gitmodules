@@ -1,0 +1,6 @@
+[submodule "lib/fhevm-hardhat-template"]
+	path = lib/fhevm-hardhat-template
+	url = https://github.com/zama-ai/fhevm-hardhat-template
+[submodule "lib/mldsa-solidity"]
+	path = lib/mldsa-solidity
+	url = https://github.com/skalenetwork/mldsa-solidity

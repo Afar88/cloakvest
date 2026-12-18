@@ -1,0 +1,49 @@
+// chain constants + contract interfaces for CloakVest on BSC testnet
+import { ethers } from 'ethers'
+
+export const CHAIN_ID = 97
+export const RPC_URL = 'https://data-seed-prebsc-1-s1.binance.org:8545'
+
+// filled in after deployment (scripts/deploy.sh prints these)
+export const ADDRESSES = {
+  verifier: '',
+  token: '',
+  vest: '',
+}
+
+export const VEST_ABI = [
+  'function createAllocation(bytes32 encryptedAmount, bytes inputProof, bytes32 pqKeyHash, uint64 unlockTime) returns (uint256)',
+  'function claim(uint256 id, bytes publicKey, bytes signature)',
+  'function cancel(uint256 id)',
+  'function grantAudit(uint256 id, address auditor)',
+  'function claimDigest(uint256 id, address claimant) view returns (bytes32)',
+  'function allocationMeta(uint256 id) view returns (bytes32 pqKeyHash, address company, uint64 unlockTime, bool claimed, bool cancelled)',
+  'function allocationCount() view returns (uint256)',
+  'function allocationsOf(bytes32 pqKeyHash) view returns (uint256[])',
+  'event AllocationCreated(uint256 indexed id, address indexed company, bytes32 indexed pqKeyHash, uint64 unlockTime)',
+]
+
+export const TOKEN_ABI = [
+  'function mint(address to, bytes32 encryptedAmount, bytes inputProof)',
+  'function confidentialTransfer(address to, bytes32 amount) returns (bool)',
+  'function balanceHandle(address who) view returns (bytes32)',
+]
+
+export function provider() {
+  return new ethers.JsonRpcProvider(RPC_URL)
+}
+
+export async function signer(): Promise<ethers.Signer> {
+  // prefer an injected wallet; fall back to a demo key in localStorage
+  if ((window as any).ethereum) {
+    const bp = new ethers.BrowserProvider((window as any).ethereum)
+    await bp.send('eth_requestAccounts', [])
+    return bp.getSigner()
+  }
+  let key = localStorage.getItem('cloakvest_demo_key')
+  if (!key) {
+    key = ethers.Wallet.createRandom().privateKey
+    localStorage.setItem('cloakvest_demo_key', key)
+  }
+  return new ethers.Wallet(key, provider())
+}

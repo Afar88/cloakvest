@@ -1,0 +1,14 @@
+{
+  "lib/fhevm-hardhat-template": {
+    "tag": {
+      "name": "v0.2.0",
+      "rev": "9ad8645a5e9b71b760c33f4b5439213fe349cc3d"
+    }
+  },
+  "lib/mldsa-solidity": {
+    "tag": {
+      "name": "v1.0.0",
+      "rev": "088fee22dcacfc788fbf79bcc1b62daf4f26a5cf"
+    }
+  }
+}

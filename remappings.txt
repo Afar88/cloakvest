@@ -1,0 +1,6 @@
+forge-std/=lib/forge-std/src/
+@fhevm/solidity/=node_modules/@fhevm/solidity/
+mldsa-solidity/=lib/mldsa-solidity/src/
+@openzeppelin/contracts/=lib/mldsa-solidity/lib/openzeppelin-contracts/contracts/
+pq-verifier-interface/=lib/mldsa-solidity/lib/pq-verifier-interface/src/
+encrypted-types/=node_modules/encrypted-types/
