@@ -2,7 +2,7 @@
 pragma solidity ^0.8.24;
 
 import {FHE, euint64, externalEuint64} from "@fhevm/solidity/lib/FHE.sol";
-import {ZamaMultiChainConfig} from "@fhevm/solidity/config/ZamaConfig.sol";
+import {ZamaBscConfig} from "@fhevm/solidity/config/ZamaConfig.sol";
 import {IMLDSAVerifier, ParamSet, ML_DSA_65} from "mldsa-solidity/IMLDSAVerifier.sol";
 
 /// @notice Minimal confidential-token interface (ERC-7984 style).
@@ -24,7 +24,7 @@ interface IConfidentialToken {
 ///  - Auditors get selective disclosure: the company grants decryption access to
 ///    individual allocation amounts through the Zama ACL — compliance without
 ///    giving up confidentiality to the public.
-contract CloakVest is ZamaMultiChainConfig {
+contract CloakVest is ZamaBscConfig {
     struct Allocation {
         euint64 amount;        // encrypted vesting amount
         bytes32 pqKeyHash;     // keccak256 of the beneficiary's ML-DSA public key

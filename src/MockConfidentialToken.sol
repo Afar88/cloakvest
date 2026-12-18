@@ -2,12 +2,12 @@
 pragma solidity ^0.8.24;
 
 import {FHE, euint64, externalEuint64} from "@fhevm/solidity/lib/FHE.sol";
-import {ZamaMultiChainConfig} from "@fhevm/solidity/config/ZamaConfig.sol";
+import {ZamaBscConfig} from "@fhevm/solidity/config/ZamaConfig.sol";
 
 /// @notice Minimal confidential token for demo purposes (ERC-7984 style):
 ///         balances are encrypted; transfers move ciphertexts. Stands in for
 ///         cUSDC in the demo flow — same confidential-transfer pattern.
-contract MockConfidentialToken is ZamaMultiChainConfig {
+contract MockConfidentialToken is ZamaBscConfig {
     string public constant name = "Confidential Vest Token";
     string public constant symbol = "cVEST";
     uint8 public constant decimals = 6;
