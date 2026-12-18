@@ -5,6 +5,12 @@ import { ml_dsa65 } from '@noble/post-quantum/ml-dsa.js'
 import { VEST_ABI, ADDRESSES, signer } from './chain'
 import './index.css'
 
+const EXPLORER = 'https://testnet.bscscan.com/tx/'
+
+function TxLink({ hash }: { hash: string }) {
+  return <a href={EXPLORER + hash} target="_blank" rel="noreferrer">{hash.slice(0, 14)}…{hash.slice(-6)}</a>
+}
+
 const css = `
 .app { max-width: 860px; margin: 0 auto; padding: 24px 20px 80px; }
 .topbar { display: flex; justify-content: space-between; align-items: center; padding: 18px 0; border-bottom: 1px solid var(--border); margin-bottom: 28px; }
@@ -64,9 +70,64 @@ function usePQKeys(): [PQKeys | null, () => void] {
 
 function hex(u8: Uint8Array) { return ethers.hexlify(u8) }
 
-function Status({ s }: { s: { kind: string; text: string } | null }) {
+function Status({ s }: { s: { kind: string; text: string; tx?: string } | null }) {
   if (!s) return null
-  return <div className={'status ' + (s.kind === 'err' ? 'err' : s.kind === 'ok' ? 'ok' : '')}>{s.text}</div>
+  return <div className={'status ' + (s.kind === 'err' ? 'err' : s.kind === 'ok' ? 'ok' : '')}>
+    {s.text}
+    {s.tx && <div style={{ marginTop: 6 }}><TxLink hash={s.tx} /> ↗</div>}
+  </div>
+}
+
+function WalletBar() {
+  const [info, setInfo] = useState<{ addr: string; bal: string } | null>(null)
+  useEffect(() => {
+    ;(async () => {
+      try {
+        const s = await signer()
+        const addr = await s.getAddress()
+        const bal = await s.provider!.getBalance(addr)
+        setInfo({ addr, bal: parseFloat(ethers.formatEther(bal)).toFixed(4) })
+      } catch {}
+    })()
+  }, [])
+  if (!info) return null
+  return <div className="card" style={{ padding: '12px 18px', fontSize: 13 }}>
+    <span style={{ color: 'var(--muted)' }}>demo wallet</span>{' '}
+    <a href={`https://testnet.bscscan.com/address/${info.addr}`} target="_blank" rel="noreferrer" className="mono">{info.addr.slice(0, 8)}…{info.addr.slice(-6)}</a>
+    {' '}<span style={{ color: 'var(--muted)' }}>·</span> {info.bal} tBNB
+    <span style={{ color: 'var(--muted)', fontSize: 12 }}> — shared demo account, pre-funded with testnet gas</span>
+  </div>
+}
+
+function GrantAudit() {
+  const [id, setId] = useState('0')
+  const [auditor, setAuditor] = useState('')
+  const [st, setSt] = useState<any>(null)
+  const [busy, setBusy] = useState(false)
+  const grant = async () => {
+    setBusy(true); setSt(null)
+    try {
+      const s = await signer()
+      const target = auditor || await s.getAddress()
+      const vest = new ethers.Contract(ADDRESSES.vest, VEST_ABI, s)
+      const tx = await vest.grantAudit(parseInt(id), target)
+      await tx.wait()
+      setSt({ kind: 'ok', text: `Audit granted on allocation #${id} to ${target.slice(0, 8)}… — only that wallet can decrypt this one amount.`, tx: tx.hash })
+    } catch (e: any) {
+      setSt({ kind: 'err', text: e.message?.slice(0, 200) })
+    }
+    setBusy(false)
+  }
+  return <div className="card">
+    <h3>Grant selective disclosure</h3>
+    <div className="sub">Hand an auditor view-access to exactly one allocation — the rest of the book stays closed. Leave the address empty to grant to your own demo wallet, then try the Auditor tab.</div>
+    <label>Allocation id</label>
+    <input value={id} onChange={e => setId(e.target.value)} />
+    <label>Auditor wallet (empty = yourself)</label>
+    <input placeholder="0x…" value={auditor} onChange={e => setAuditor(e.target.value)} />
+    <button className="primary" disabled={busy} onClick={grant}>{busy ? 'Working…' : 'Grant audit access'}</button>
+    <Status s={st} />
+  </div>
 }
 
 function Company({ pq }: { pq: PQKeys | null }) {
@@ -87,7 +148,7 @@ function Company({ pq }: { pq: PQKeys | null }) {
       const unlock = Math.floor(Date.now() / 1000) + parseInt(days) * 86400
       const tx = await vest.createAllocation(enc.encryptedValues[0], enc.inputProof, keyHash, unlock)
       await tx.wait()
-      setSt({ kind: 'ok', text: `Allocation created. tx: ${tx.hash}` })
+      setSt({ kind: 'ok', text: `Allocation created on-chain — the amount never existed as plaintext outside your browser.`, tx: tx.hash })
     } catch (e: any) {
       setSt({ kind: 'err', text: e.message?.slice(0, 240) })
     }
@@ -114,7 +175,7 @@ function Beneficiary({ pq }: { pq: PQKeys | null }) {
   const [st, setSt] = useState<any>(null)
   const [busy, setBusy] = useState<number | null>(null)
 
-  const refresh = async () => {
+  const refresh = async (keepStatus = false) => {
     if (!pq) return
     try {
       const s = await signer()
@@ -126,6 +187,7 @@ function Beneficiary({ pq }: { pq: PQKeys | null }) {
         out.push({ id: Number(id), unlockTime: Number(meta[2]), claimed: meta[3], cancelled: meta[4] })
       }
       setAllocs(out)
+      if (keepStatus) return
       if (!out.length) setSt({ kind: 'info', text: 'No allocations found for this PQ key yet. Ask the company to paste your key hash.' })
       else setSt(null)
     } catch (e: any) {
@@ -146,8 +208,8 @@ function Beneficiary({ pq }: { pq: PQKeys | null }) {
       setSt({ kind: 'info', text: 'Post-quantum signature created in-browser. Sending claim…' })
       const tx = await vest.claim(id, hex(pq.publicKey), hex(sig))
       await tx.wait()
-      setSt({ kind: 'ok', text: `Claimed! Your allocation moved to you as encrypted tokens. tx: ${tx.hash}` })
-      refresh()
+      setSt({ kind: 'ok', text: `Claimed! The ML-DSA-65 signature was verified on-chain and the allocation moved to you as encrypted tokens.`, tx: tx.hash })
+      refresh(true)
     } catch (e: any) {
       setSt({ kind: 'err', text: e.message?.slice(0, 240) })
     }
@@ -177,22 +239,34 @@ function Beneficiary({ pq }: { pq: PQKeys | null }) {
 function Auditor() {
   const [id, setId] = useState('0')
   const [st, setSt] = useState<any>(null)
+  const [busy, setBusy] = useState(false)
   const decrypt = async () => {
+    setBusy(true); setSt(null)
     try {
-      await import('./fhe')
-      setSt({ kind: 'info', text: 'Requesting decryption through the Zama relayer… (only works if the company granted audit on this allocation)' })
-      // placeholder until deployment: handle lookup needs chain read
-      setSt({ kind: 'err', text: 'Wire-up in progress — auditor decryption goes live with the first deployment.' })
+      setSt({ kind: 'info', text: 'Reading the encrypted handle from chain…' })
+      const s = await signer()
+      const me = await s.getAddress()
+      const vest = new ethers.Contract(ADDRESSES.vest, VEST_ABI, s)
+      const meta = await vest.allocations(parseInt(id))
+      const handle = meta[0]
+      setSt({ kind: 'info', text: 'Requesting user-decryption through the Zama relayer (signing the access proof)…' })
+      const { decryptHandle } = await import('./fhe')
+      const clear = await decryptHandle(handle, ADDRESSES.vest)
+      if (clear === undefined || clear === null) throw new Error('decryption returned nothing — has the company granted audit to your wallet on this allocation?')
+      const units = BigInt(clear as any)
+      setSt({ kind: 'ok', text: `Decrypted allocation #${id}: ${(Number(units) / 1e6).toLocaleString()} cVEST — only wallets the company explicitly granted can ever see this.` })
     } catch (e: any) {
-      setSt({ kind: 'err', text: e.message?.slice(0, 200) })
+      const m = e.message?.slice(0, 200) || 'decryption failed'
+      setSt({ kind: 'err', text: m + (m.includes('grant') ? '' : ' — (the company must grant audit to your wallet first, from the Company tab)') })
     }
+    setBusy(false)
   }
   return <div className="card">
     <h3>Auditor view</h3>
     <div className="sub">A company can grant selective disclosure per allocation. With a grant, you can decrypt exactly that amount — nothing else on the platform. Verify what matters, reveal only what is necessary.</div>
     <label>Allocation id</label>
     <input value={id} onChange={e => setId(e.target.value)} />
-    <button className="primary" onClick={decrypt}>Decrypt granted amount</button>
+    <button className="primary" disabled={busy} onClick={decrypt}>{busy ? 'Working…' : 'Decrypt granted amount'}</button>
     <Status s={st} />
   </div>
 }
@@ -226,7 +300,9 @@ function App() {
         <div className={'tab' + (tab === 'auditor' ? ' active' : '')} onClick={() => setTab('auditor')}>Auditor</div>
       </div>
       <PQPanel pq={pq} gen={gen} />
+      <WalletBar />
       {tab === 'company' && <Company pq={pq} />}
+      {tab === 'company' && <GrantAudit />}
       {tab === 'beneficiary' && <Beneficiary pq={pq} />}
       {tab === 'auditor' && <Auditor />}
       <div className="note">BSC testnet · amounts are Zama FHE ciphertexts · claims verified by ML-DSA-65 post-quantum signatures on-chain · <a href="https://github.com/Afar88/cloakvest">source</a></div>

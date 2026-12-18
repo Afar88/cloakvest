@@ -12,10 +12,11 @@ let _sdk: ZamaSDK | null = null
 let _sdkKey: string | null = null
 
 async function buildSdk() {
-  // the app uses a raw demo key in localStorage when metamask is absent
+  // shared demo wallet — pre-funded with testnet gas, so visitors can click straight through.
+  // (testnet-only key, holds no value; users can still overwrite it in localStorage)
   let key = localStorage.getItem('cloakvest_demo_key')
   if (!key) {
-    key = ethers.Wallet.createRandom().privateKey
+    key = '0x866c694544ba39476967009fa3c2ca0b43f329b6f9d6f73306ae3561229c1368'
     localStorage.setItem('cloakvest_demo_key', key)
   }
   const account = privateKeyToAccount(key as `0x${string}`)

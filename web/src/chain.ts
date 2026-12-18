@@ -18,6 +18,7 @@ export const VEST_ABI = [
   'function grantAudit(uint256 id, address auditor)',
   'function claimDigest(uint256 id, address claimant) view returns (bytes32)',
   'function allocationMeta(uint256 id) view returns (bytes32 pqKeyHash, address company, uint64 unlockTime, bool claimed, bool cancelled)',
+  'function allocations(uint256) view returns (bytes32 amount, bytes32 pqKeyHash, address company, uint64 unlockTime, bool claimed, bool cancelled)',
   'function allocationCount() view returns (uint256)',
   'function allocationsOf(bytes32 pqKeyHash) view returns (uint256[])',
   'event AllocationCreated(uint256 indexed id, address indexed company, bytes32 indexed pqKeyHash, uint64 unlockTime)',
