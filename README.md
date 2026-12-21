@@ -31,7 +31,7 @@ CloakVest is a vesting vault where allocation amounts are encrypted on-chain wit
 
 ## Why
 
-- Every vesting contract live today is secured by ECDSA keys — cryptography with a public expiry date. Vesting is a multi-year promise; its authorization must outlive today's elliptic curves.
+- Every vesting contract live today is secured by ECDSA keys — cryptography with a public expiry date. Vesting is a multi-year promise; its authorization must outlive today's elliptic curves. **This stopped being theoretical on December 21, 2026**: BNB Chain activated the Hooke hard fork (BEP-736) — the first major chain with native post-quantum signature verification — and we verified a real ML-DSA-65 signature through the live precompile within hours (`scripts/hooke_verify.mjs`). Attackers recording today's keys and transactions don't need quantum computers to exist yet — they just need them to arrive before the vesting ends.
 - Public vesting leaks cap tables, salaries, and investor unlocks to competitors. Confidential vesting keeps the books private while the math stays verifiable on-chain.
 - Claims are verified with ML-DSA-65, the NIST post-quantum signature standard — today via a Solidity verifier (passes NIST ACVP vectors), and natively through the **Hooke hard fork** precompile at `0x71` (BEP-736) via a pluggable adapter — cutting verification cost ~1000x. **Hooke went live on BSC testnet on 2026-12-21 and the precompile path is verified**: `node scripts/hooke_verify.mjs` signs a real digest with ML-DSA-65 and the live precompile returns `1` for the valid signature and `0` for a wrong message or truncated input, exactly per the BEP-736 spec.
 

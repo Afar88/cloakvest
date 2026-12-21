@@ -6,7 +6,6 @@ import { web } from '@zama-fhe/sdk/web'
 import { bscTestnet } from '@zama-fhe/sdk/chains'
 import { createPublicClient, createWalletClient, http, type WalletClient } from 'viem'
 import { privateKeyToAccount } from 'viem/accounts'
-import { ethers } from 'ethers'
 
 let _sdk: ZamaSDK | null = null
 let _sdkKey: string | null = null

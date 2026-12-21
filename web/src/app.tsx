@@ -219,7 +219,7 @@ function Beneficiary({ pq }: { pq: PQKeys | null }) {
   return <div className="card">
     <h3>Your allocations</h3>
     <div className="sub">Claims are authorized by your ML-DSA post-quantum signature — verified on-chain. Even a quantum computer can't forge them.</div>
-    <button className="ghost" onClick={refresh}>refresh</button>
+    <button className="ghost" onClick={() => refresh()}>refresh</button>
     {allocs.map(a => {
       const now = Math.floor(Date.now() / 1000)
       const open = now >= a.unlockTime && !a.claimed && !a.cancelled
@@ -245,7 +245,6 @@ function Auditor() {
     try {
       setSt({ kind: 'info', text: 'Reading the encrypted handle from chain…' })
       const s = await signer()
-      const me = await s.getAddress()
       const vest = new ethers.Contract(ADDRESSES.vest, VEST_ABI, s)
       const meta = await vest.allocations(parseInt(id))
       const handle = meta[0]
