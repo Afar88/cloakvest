@@ -60,10 +60,16 @@ Auditor ◀── grantAudit(id, auditor) — company-only, per-allocation Zama 
 ```
 src/CloakVest.sol              vesting vault — encrypted allocations, PQ claims, auditor grants
 src/MockConfidentialToken.sol  demo confidential token (cVEST) standing in for cUSDC
+test/CloakVest.t.sol           12 forge tests — claims, cancel/audit access control, digest binding
 script/Deploy.s.sol            deploys MLDSA factory/verifier, token, vesting vault
 scripts/deploy-all.sh          one-shot: deploy → wire webapp → push
+scripts/hooke_verify.mjs       live ML-DSA-65 verification through the Hooke precompile (0x71)
 web/                           landing (index) + app (/app.html) — separate pages
 ```
+
+Run the tests with `forge test` — they exercise the vault's claim/cancel/audit logic against
+mocks for the FHE coprocessor and verifier; the encrypted-input path itself is proven against
+the live coprocessor in the testnet transactions above.
 
 ## Claims are bind-once, verify-anywhere
 
