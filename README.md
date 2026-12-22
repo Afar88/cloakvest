@@ -19,19 +19,20 @@ Live contracts on BSC testnet (chainId 97):
 
 | Contract | Address |
 | --- | --- |
-| CloakVest | [`0x14EAd2CDBD266C86113f8933b4527675BD9D3778`](https://testnet.bscscan.com/address/0x14EAd2CDBD266C86113f8933b4527675BD9D3778) |
-| Confidential token (mock) | [`0x9C9AcDc2d49dC7F5F1272670167A3A7F560750E9`](https://testnet.bscscan.com/address/0x9C9AcDc2d49dC7F5F1272670167A3A7F560750E9) |
-| ML-DSA verifier | [`0x2B887367Ec57Ec6c7e316d93299e98B8661ba89d`](https://testnet.bscscan.com/address/0x2B887367Ec57Ec6c7e316d93299e98B8661ba89d) |
+| CloakVest | [`0x1AB8148aA5892E6f0c0D9D2F7fE4e9711B687FC7`](https://testnet.bscscan.com/address/0x1AB8148aA5892E6f0c0D9D2F7fE4e9711B687FC7) |
+| Confidential token (mock) | [`0x1Ad412c888ABBCf34aAfed298473558c58f4Ce22`](https://testnet.bscscan.com/address/0x1Ad412c888ABBCf34aAfed298473558c58f4Ce22) |
+| ML-DSA verifier — `HookeMLDSAVerifier`, backed by the BEP-736 precompile | [`0x8A2165A291Fc83c7C2f64E5726Abd8075A3547E0`](https://testnet.bscscan.com/address/0x8A2165A291Fc83c7C2f64E5726Abd8075A3547E0) |
 
-Proof transactions — all on the live contracts above, reproducible with `node scripts/pq_employer_proof.mjs`:
+Proof transactions — all on the live contracts above, reproducible with `node scripts/pq_full_proof.mjs`. Every verification runs through the Hooke precompile inside the vault — compare the gas with the ~9.3M the same actions cost under the Solidity verifier on the previous deployment:
 
-| Proof | Transaction |
-| --- | --- |
-| Encrypted allocation created, company PQ key registered | [`0x1de49283…`](https://testnet.bscscan.com/tx/0x1de492832317ceaf14aaf5d487e3f89f41a805f20f9670a74ad46200063d1fd3) |
-| **Audit grant authorized by a real ML-DSA-65 signature** — selective disclosure that no ECDSA forgery can fake | [`0xe60f9aaf…`](https://testnet.bscscan.com/tx/0xe60f9aaf1df2a778dc9c1edf02ce9cdb7b28c7c8fe15f5348398d6cfd36e3134) |
-| **Cancellation authorized by a real ML-DSA-65 signature** — the employer action a quantum adversary most wants to forge | [`0x7b82eb17…`](https://testnet.bscscan.com/tx/0x7b82eb17c502412caa21c6b189727271838492734146e3f9a4346d9e127b324a) |
-| Post-quantum beneficiary claim verified on-chain (first deployment — same claim path, unchanged in the upgrade) | [`0xe71269cf…`](https://testnet.bscscan.com/tx/0xe71269cf5d329244d8e608b4ca8999ae62137d80357b6c43171628fe7d302e3f) |
-| Hooke precompile `0x71` returning correct verdicts for live ML-DSA-65 signatures | `node scripts/hooke_verify.mjs` — read-only, reproducible |
+| Proof | Gas | Transaction |
+| --- | ---: | --- |
+| Vault funded with encrypted cVEST (public demo mint — balances are ciphertexts) | 307,140 | [`0x310bf651…`](https://testnet.bscscan.com/tx/0x310bf651327ea6ba6c3987e40305144d9e3682399bdcd9cc158938afcd232fef) |
+| Encrypted allocation created, company PQ key registered | 422,699 | [`0x448e3395…`](https://testnet.bscscan.com/tx/0x448e339525d73f42a8b645c6e1e7a928d2216cffd7fd8fffad3a7cf35d0db220) |
+| **Beneficiary claim — real ML-DSA-65 signature verified on-chain by the Hooke precompile**, tokens moved as ciphertext | **330,931** | [`0x09d4e72f…`](https://testnet.bscscan.com/tx/0x09d4e72fa5e380acb3935d6f2ff5d82edf1802fc1e97da9d85551a5fb2299ad7) |
+| **Audit grant authorized by a real ML-DSA-65 signature, precompile-verified** (was 9,294,851 gas under the Solidity verifier — a 40x cut) | **233,380** | [`0xc72beeb4…`](https://testnet.bscscan.com/tx/0xc72beeb485a9e153456b0913b533fbaf942ca21271b61979f4d1936bab8dfe80) |
+| **Cancellation authorized by a real ML-DSA-65 signature, precompile-verified** (was 9,262,107 gas — a 40x cut) | **232,700** | [`0xeeeedeeb…`](https://testnet.bscscan.com/tx/0xeeeedeeb62bb0cafe4d054d8c17dc470b8dee8dc4565f93d503f718061b5c8b7) |
+| Hooke precompile `0x71` returning correct verdicts for live ML-DSA-65 signatures | — | `node scripts/hooke_verify.mjs` — read-only, reproducible |
 
 ---
 
@@ -41,7 +42,7 @@ CloakVest is a vesting vault where allocation amounts are encrypted on-chain wit
 
 - Every vesting contract live today is secured by ECDSA keys — cryptography with a public expiry date. Vesting is a multi-year promise; its authorization must not depend on cryptography that expires before it does. In CloakVest, `msg.sender` is only a relayer: no privileged action anywhere in the vault is authorized by ECDSA. (The one thing no EVM project can escape is the chain's own account layer — block production and gas payment stay ECDSA until BNB Chain itself upgrades; everything the vault controls is post-quantum.) Its authorization must outlive today's elliptic curves. **This stopped being theoretical on December 21, 2026**: BNB Chain activated the Hooke hard fork (BEP-736) — the first major chain with native post-quantum signature verification — and we verified a real ML-DSA-65 signature through the live precompile within hours (`scripts/hooke_verify.mjs`). Attackers recording today's keys and transactions don't need quantum computers to exist yet — they just need them to arrive before the vesting ends.
 - Public vesting leaks cap tables, salaries, and investor unlocks to competitors. Confidential vesting keeps the books private while the math stays verifiable on-chain.
-- Claims are verified with ML-DSA-65, the NIST post-quantum signature standard — today via a Solidity verifier (passes NIST ACVP vectors), and natively through the **Hooke hard fork** precompile at `0x71` (BEP-736) via a pluggable adapter — cutting verification cost ~1000x. **Hooke went live on BSC testnet on 2026-12-21 and the precompile path is verified**: `node scripts/hooke_verify.mjs` signs a real digest with ML-DSA-65 and the live precompile returns `1` for the valid signature and `0` for a wrong message or truncated input, exactly per the BEP-736 spec.
+- Claims, cancellations and audit grants are verified with ML-DSA-65, the NIST post-quantum signature standard — **live through the Hooke hard-fork precompile at `0x71` (BEP-736)**: the deployed vault's verifier is `HookeMLDSAVerifier`, an adapter that forwards verification to the native precompile. The proof transactions above show what that buys: an ML-DSA-verified privileged action costs ~233k gas end-to-end — calldata-heavy signature bytes included — where the pure-Solidity verifier needed 9.3 million. Hooke went live on BSC testnet on 2026-12-21; within hours we verified a real signature through the precompile (`scripts/hooke_verify.mjs` — returns `1` for valid, `0` for wrong message or truncated input, exactly per the BEP-736 spec), and a day later the vault itself verifies nothing else.
 
 ## Architecture
 
@@ -52,7 +53,7 @@ Company ──encrypt amount (Zama relayer SDK)──▶ createAllocation(handle
 Time passes ──▶ unlockTime reached
 Beneficiary ──signs claimDigest with ML-DSA-65 (in-browser, key never leaves device)──▶ claim(id, publicKey, signature)
                                                     │  contract: keccak256(publicKey) == pqKeyHash
-                                                    │  MLDSAVerifier.verify(ML_DSA_65, pk, digest, sig) on-chain
+                                                    │  HookeMLDSAVerifier.verify → native precompile 0x71 — 9,000 gas fixed cost
                                                     └─▶ confidential token released as ciphertext — end-to-end private
 Auditor ◀── grantAudit(id, auditor, pubkey, sig) — ML-DSA-signed per-allocation Zama ACL decryption grant
 Cancel ✕ ── cancel(id, pubkey, sig) — ML-DSA-signed; a broken ECDSA key cannot forge cancellation
