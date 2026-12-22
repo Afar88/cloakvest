@@ -3,3 +3,8 @@ node_modules/
 out/
 cache/
 broadcast/
+video/work2/rawvid*/
+video/work2/*.png
+video/work2/probe.png
+video/work2/frame_*.png
+video/work2/marks*.json
