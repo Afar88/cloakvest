@@ -6,17 +6,18 @@ export const RPC_URL = 'https://data-seed-prebsc-1-s1.binance.org:8545'
 
 // filled in after deployment (scripts/deploy.sh prints these)
 export const ADDRESSES = {
-  verifier: '0x388A76003a5abB2a8E6713AF6976720143a35Ae2',
-  token: '0xcced5fB88F58f93C362A747510075C014d277071',
-  vest: '0xf29e8D588b277Dbcab18C41262B2781cDbF3D816',
+  verifier: '0x2B887367Ec57Ec6c7e316d93299e98B8661ba89d',
+  token: '0x9C9AcDc2d49dC7F5F1272670167A3A7F560750E9',
+  vest: '0x14EAd2CDBD266C86113f8933b4527675BD9D3778',
 }
 
 export const VEST_ABI = [
-  'function createAllocation(bytes32 encryptedAmount, bytes inputProof, bytes32 pqKeyHash, uint64 unlockTime) returns (uint256)',
+  'function createAllocation(bytes32 encryptedAmount, bytes inputProof, bytes32 pqKeyHash, bytes32 companyPqKeyHash, uint64 unlockTime) returns (uint256)',
   'function claim(uint256 id, bytes publicKey, bytes signature)',
-  'function cancel(uint256 id)',
-  'function grantAudit(uint256 id, address auditor)',
+  'function cancel(uint256 id, bytes publicKey, bytes signature)',
+  'function grantAudit(uint256 id, address auditor, bytes publicKey, bytes signature)',
   'function claimDigest(uint256 id, address claimant) view returns (bytes32)',
+  'function actionDigest(string action, uint256 id, address target) view returns (bytes32)',
   'function allocationMeta(uint256 id) view returns (bytes32 pqKeyHash, address company, uint64 unlockTime, bool claimed, bool cancelled)',
   'function allocations(uint256) view returns (bytes32 amount, bytes32 pqKeyHash, address company, uint64 unlockTime, bool claimed, bool cancelled)',
   'function allocationCount() view returns (uint256)',

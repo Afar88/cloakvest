@@ -99,7 +99,7 @@ function WalletBar() {
   </div>
 }
 
-function GrantAudit() {
+function GrantAudit({ pq }: { pq: PQKeys | null }) {
   const [id, setId] = useState('0')
   const [auditor, setAuditor] = useState('')
   const [st, setSt] = useState<any>(null)
@@ -107,12 +107,16 @@ function GrantAudit() {
   const grant = async () => {
     setBusy(true); setSt(null)
     try {
+      if (!pq) throw new Error('generate your post-quantum identity first — audit grants are ML-DSA-signed')
       const s = await signer()
       const target = auditor || await s.getAddress()
       const vest = new ethers.Contract(ADDRESSES.vest, VEST_ABI, s)
-      const tx = await vest.grantAudit(parseInt(id), target)
+      const digest = await vest.actionDigest('audit', parseInt(id), target)
+      const sig = ml_dsa65.sign(ethers.getBytes(digest), pq.secretKey)
+      setSt({ kind: 'info', text: 'Post-quantum signature created in-browser. Sending grant…' })
+      const tx = await vest.grantAudit(parseInt(id), target, hex(pq.publicKey), hex(sig))
       await tx.wait()
-      setSt({ kind: 'ok', text: `Audit granted on allocation #${id} to ${target.slice(0, 8)}… — only that wallet can decrypt this one amount.`, tx: tx.hash })
+      setSt({ kind: 'ok', text: `Audit granted on allocation #${id} to ${target.slice(0, 8)}… — authorized by your ML-DSA signature, not ECDSA, so even a quantum adversary cannot forge disclosure.`, tx: tx.hash })
     } catch (e: any) {
       setSt({ kind: 'err', text: e.message?.slice(0, 200) })
     }
@@ -120,7 +124,7 @@ function GrantAudit() {
   }
   return <div className="card">
     <h3>Grant selective disclosure</h3>
-    <div className="sub">Hand an auditor view-access to exactly one allocation — the rest of the book stays closed. Leave the address empty to grant to your own demo wallet, then try the Auditor tab.</div>
+    <div className="sub">Hand an auditor view-access to exactly one allocation — the rest of the book stays closed. The grant itself is authorized by your ML-DSA post-quantum signature: nobody can forge disclosure, even with a quantum computer. Leave the address empty to grant to your own demo wallet, then try the Auditor tab.</div>
     <label>Allocation id</label>
     <input value={id} onChange={e => setId(e.target.value)} />
     <label>Auditor wallet (empty = yourself)</label>
@@ -146,7 +150,7 @@ function Company({ pq }: { pq: PQKeys | null }) {
       setSt({ kind: 'info', text: 'Amount encrypted. Sending createAllocation…' })
       const vest = new ethers.Contract(ADDRESSES.vest, VEST_ABI, s)
       const unlock = Math.floor(Date.now() / 1000) + parseInt(days) * 86400
-      const tx = await vest.createAllocation(enc.encryptedValues[0], enc.inputProof, keyHash, unlock)
+      const tx = await vest.createAllocation(enc.encryptedValues[0], enc.inputProof, keyHash, pq!.keyHash, unlock)
       await tx.wait()
       setSt({ kind: 'ok', text: `Allocation created on-chain — the amount never existed as plaintext outside your browser.`, tx: tx.hash })
     } catch (e: any) {
@@ -165,7 +169,8 @@ function Company({ pq }: { pq: PQKeys | null }) {
     {pq && <button className="ghost" onClick={() => setKeyHash(pq.keyHash)}>use my browser's PQ key</button>}
     <label>Vesting period (days until unlock)</label>
     <input value={days} onChange={e => setDays(e.target.value)} />
-    <button className="primary" disabled={busy || !keyHash} onClick={create}>{busy ? 'Working…' : 'Create allocation'}</button>
+    <button className="primary" disabled={busy || !keyHash || !pq} onClick={create}>{busy ? 'Working…' : 'Create allocation'}</button>
+    {!pq && <div className="note">Generate your post-quantum identity first — the allocation registers your company PQ key so cancellations and audit grants are quantum-proof too.</div>}
     <Status s={st} />
   </div>
 }
@@ -301,10 +306,10 @@ function App() {
       <PQPanel pq={pq} gen={gen} />
       <WalletBar />
       {tab === 'company' && <Company pq={pq} />}
-      {tab === 'company' && <GrantAudit />}
+      {tab === 'company' && <GrantAudit pq={pq} />}
       {tab === 'beneficiary' && <Beneficiary pq={pq} />}
       {tab === 'auditor' && <Auditor />}
-      <div className="note">BSC testnet · amounts are Zama FHE ciphertexts · claims verified by ML-DSA-65 post-quantum signatures on-chain · <a href="https://github.com/Afar88/cloakvest">source</a></div>
+      <div className="note">BSC testnet · amounts are Zama FHE ciphertexts · every privileged action — beneficiary claims, company cancellations and audit grants — verified by ML-DSA-65 post-quantum signatures on-chain · <a href="https://github.com/Afar88/cloakvest">source</a></div>
     </div>
   </>
 }
