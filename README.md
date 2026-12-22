@@ -1,6 +1,6 @@
 # CloakVest
 
-**Confidential vesting with quantum-proof claims — built on BNB Chain.**
+**Confidential vesting, quantum-proof end-to-end — built on BNB Chain.**
 
 > Verify what matters. Reveal only what is necessary. — BNB Chain privacy whitepaper
 
@@ -27,18 +27,18 @@ Proof transactions: post-quantum claim verified on-chain — [`0xe71269cf…`](h
 
 ---
 
-CloakVest is a vesting vault where allocation amounts are encrypted on-chain with Zama FHE, beneficiaries claim with post-quantum ML-DSA-65 signatures verified on-chain, and companies can grant auditors selective, per-allocation decryption.
+CloakVest is a vesting vault where allocation amounts are encrypted on-chain with Zama FHE and **every privileged action** — beneficiary claims, company cancellations, audit grants — is authorized by post-quantum ML-DSA-65 signatures verified on-chain, and companies can grant auditors selective, per-allocation decryption.
 
 ## Why
 
-- Every vesting contract live today is secured by ECDSA keys — cryptography with a public expiry date. Vesting is a multi-year promise; its authorization must outlive today's elliptic curves. **This stopped being theoretical on December 21, 2026**: BNB Chain activated the Hooke hard fork (BEP-736) — the first major chain with native post-quantum signature verification — and we verified a real ML-DSA-65 signature through the live precompile within hours (`scripts/hooke_verify.mjs`). Attackers recording today's keys and transactions don't need quantum computers to exist yet — they just need them to arrive before the vesting ends.
+- Every vesting contract live today is secured by ECDSA keys — cryptography with a public expiry date. Vesting is a multi-year promise; its authorization must not depend on cryptography that expires before it does. In CloakVest, `msg.sender` is only a relayer: no privileged action anywhere in the vault is authorized by ECDSA. (The one thing no EVM project can escape is the chain's own account layer — block production and gas payment stay ECDSA until BNB Chain itself upgrades; everything the vault controls is post-quantum.) Its authorization must outlive today's elliptic curves. **This stopped being theoretical on December 21, 2026**: BNB Chain activated the Hooke hard fork (BEP-736) — the first major chain with native post-quantum signature verification — and we verified a real ML-DSA-65 signature through the live precompile within hours (`scripts/hooke_verify.mjs`). Attackers recording today's keys and transactions don't need quantum computers to exist yet — they just need them to arrive before the vesting ends.
 - Public vesting leaks cap tables, salaries, and investor unlocks to competitors. Confidential vesting keeps the books private while the math stays verifiable on-chain.
 - Claims are verified with ML-DSA-65, the NIST post-quantum signature standard — today via a Solidity verifier (passes NIST ACVP vectors), and natively through the **Hooke hard fork** precompile at `0x71` (BEP-736) via a pluggable adapter — cutting verification cost ~1000x. **Hooke went live on BSC testnet on 2026-12-21 and the precompile path is verified**: `node scripts/hooke_verify.mjs` signs a real digest with ML-DSA-65 and the live precompile returns `1` for the valid signature and `0` for a wrong message or truncated input, exactly per the BEP-736 spec.
 
 ## Architecture
 
 ```
-Company ──encrypt amount (Zama relayer SDK)──▶ createAllocation(handle, proof, pqKeyHash, unlockTime)
+Company ──encrypt amount (Zama relayer SDK)──▶ createAllocation(handle, proof, pqKeyHash, companyPqKeyHash, unlockTime)
                                                     │  chain stores: FHE ciphertext + hash of beneficiary's ML-DSA key
                                                     │  (wallet address never revealed until claim)
 Time passes ──▶ unlockTime reached
@@ -46,7 +46,8 @@ Beneficiary ──signs claimDigest with ML-DSA-65 (in-browser, key never leaves
                                                     │  contract: keccak256(publicKey) == pqKeyHash
                                                     │  MLDSAVerifier.verify(ML_DSA_65, pk, digest, sig) on-chain
                                                     └─▶ confidential token released as ciphertext — end-to-end private
-Auditor ◀── grantAudit(id, auditor) — company-only, per-allocation Zama ACL decryption grant
+Auditor ◀── grantAudit(id, auditor, pubkey, sig) — ML-DSA-signed per-allocation Zama ACL decryption grant
+Cancel ✕ ── cancel(id, pubkey, sig) — ML-DSA-signed; a broken ECDSA key cannot forge cancellation
 ```
 
 ## Stack
@@ -60,7 +61,7 @@ Auditor ◀── grantAudit(id, auditor) — company-only, per-allocation Zama 
 ```
 src/CloakVest.sol              vesting vault — encrypted allocations, PQ claims, auditor grants
 src/MockConfidentialToken.sol  demo confidential token (cVEST) standing in for cUSDC
-test/CloakVest.t.sol           12 forge tests — claims, cancel/audit access control, digest binding
+test/CloakVest.t.sol           16 forge tests — claims, PQ-authorized cancel/audit, digest binding, stranger-relay
 script/Deploy.s.sol            deploys MLDSA factory/verifier, token, vesting vault
 scripts/deploy-all.sh          one-shot: deploy → wire webapp → push
 scripts/hooke_verify.mjs       live ML-DSA-65 verification through the Hooke precompile (0x71)
