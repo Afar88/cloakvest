@@ -28,7 +28,8 @@ contract CloakVest is ZamaBscConfig {
     struct Allocation {
         euint64 amount;        // encrypted vesting amount
         bytes32 pqKeyHash;     // keccak256 of the beneficiary's ML-DSA public key
-        address company;       // who created (and may cancel) the allocation
+        bytes32 companyPqKeyHash; // keccak256 of the company's ML-DSA public key — every privileged action is PQ-authorized
+        address company;       // who created the allocation (display/relaying only — never authorization)
         uint64 unlockTime;     // public schedule; the amount is what stays private
         bool claimed;
         bool cancelled;
@@ -61,10 +62,14 @@ contract CloakVest is ZamaBscConfig {
     ///         with the Zama SDK; the plaintext never touches the chain.
     ///         The company must fund the vault by confidential-transferring tokens to it
     ///         before beneficiaries can claim.
+    /// @param companyPqKeyHash keccak256 of the company's ML-DSA public key. Registered at
+    ///        creation without a signature check (a wrong key only bricks the creator's own
+    ///        allocation); every later privileged action must prove it.
     function createAllocation(
         externalEuint64 encryptedAmount,
         bytes calldata inputProof,
         bytes32 pqKeyHash,
+        bytes32 companyPqKeyHash,
         uint64 unlockTime
     ) external returns (uint256 id) {
         euint64 amount = FHE.fromExternal(encryptedAmount, inputProof);
@@ -72,6 +77,7 @@ contract CloakVest is ZamaBscConfig {
         allocations.push(Allocation({
             amount: amount,
             pqKeyHash: pqKeyHash,
+            companyPqKeyHash: companyPqKeyHash,
             company: msg.sender,
             unlockTime: unlockTime,
             claimed: false,
@@ -110,24 +116,36 @@ contract CloakVest is ZamaBscConfig {
         return keccak256(abi.encode(block.chainid, address(this), id, claimant));
     }
 
-    /// @notice Company cancels an unclaimed allocation (e.g. employee departure).
+    /// @notice Company cancels an unclaimed allocation (e.g. employee departure) — authorized
+    ///         by the company's ML-DSA signature, not msg.sender, so the power survives quantum
+    ///         computers: a broken ECDSA key cannot forge a cancellation.
     ///         Tokens are NOT auto-returned (amount is encrypted); the company simply
     ///         retains the balance it never lost custody of at the token level.
-    function cancel(uint256 id) external {
+    function cancel(uint256 id, bytes calldata publicKey, bytes calldata signature) external {
         Allocation storage a = allocations[id];
-        if (msg.sender != a.company) revert NotCompany();
         if (a.claimed || a.cancelled) revert AlreadySettled();
+        if (keccak256(publicKey) != a.companyPqKeyHash) revert BadKey();
+        bool ok = verifier.verify(ML_DSA_65, publicKey, abi.encodePacked(actionDigest("cancel", id, address(0))), signature);
+        if (!ok) revert BadSignature();
         a.cancelled = true;
         emit Cancelled(id);
     }
 
     /// @notice Selective disclosure: let an auditor decrypt this allocation's amount.
-    ///         Only the company that created the allocation may grant this.
-    function grantAudit(uint256 id, address auditor) external {
+    ///         Authorized by the company's ML-DSA signature — a confidentiality-critical
+    ///         action cannot depend on ECDSA, since forging it would silently leak amounts.
+    function grantAudit(uint256 id, address auditor, bytes calldata publicKey, bytes calldata signature) external {
         Allocation storage a = allocations[id];
-        if (msg.sender != a.company) revert NotCompany();
+        if (keccak256(publicKey) != a.companyPqKeyHash) revert BadKey();
+        bool ok = verifier.verify(ML_DSA_65, publicKey, abi.encodePacked(actionDigest("audit", id, auditor)), signature);
+        if (!ok) revert BadSignature();
         FHE.allow(a.amount, auditor);
         emit AuditGranted(id, auditor);
+    }
+
+    /// @notice Digest a company signs for privileged actions: binds chain, vault, action, allocation.
+    function actionDigest(string memory action, uint256 id, address target) public view returns (bytes32) {
+        return keccak256(abi.encode(block.chainid, address(this), action, id, target));
     }
 
     function allocationsOf(bytes32 pqKeyHash) external view returns (uint256[] memory) {
@@ -143,5 +161,9 @@ contract CloakVest is ZamaBscConfig {
     ) {
         Allocation storage a = allocations[id];
         return (a.pqKeyHash, a.company, a.unlockTime, a.claimed, a.cancelled);
+    }
+
+    function companyKeyOf(uint256 id) external view returns (bytes32) {
+        return allocations[id].companyPqKeyHash;
     }
 }

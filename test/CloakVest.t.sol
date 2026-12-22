@@ -76,7 +76,9 @@ contract CloakVestTest is Test {
     address stranger = address(0x57);
 
     bytes beneficiaryKey = bytes("a-fake-1952-byte-key-is-fine-for-logic-tests");
+    bytes companyKey = bytes("company-pq-key-bytes");
     bytes32 keyHash;
+    bytes32 companyKeyHash;
     uint64 unlock = 1000;
 
     function setUp() public {
@@ -89,6 +91,7 @@ contract CloakVestTest is Test {
         token = new MockToken();
         vault = new CloakVest(address(verifier), address(token));
         keyHash = keccak256(beneficiaryKey);
+        companyKeyHash = keccak256(companyKey);
     }
 
     /// @dev Zero handle + empty proof takes FHE.fromExternal's trivial-encrypt
@@ -96,7 +99,7 @@ contract CloakVestTest is Test {
     ///      are exercised against the live coprocessor on BSC testnet (see README).
     function create() internal returns (uint256 id) {
         vm.prank(company);
-        id = vault.createAllocation(externalEuint64.wrap(bytes32(0)), "", keyHash, unlock);
+        id = vault.createAllocation(externalEuint64.wrap(bytes32(0)), "", keyHash, companyKeyHash, unlock);
     }
 
     function test_create_allocation_fields() public {
@@ -112,6 +115,17 @@ contract CloakVestTest is Test {
         uint256[] memory ids = vault.allocationsOf(keyHash);
         assertEq(ids.length, 1);
         assertEq(ids[0], id);
+        assertEq(vault.companyKeyOf(id), companyKeyHash);
+    }
+
+    function test_action_digest_binds_action_and_target() public {
+        uint256 id = create();
+        bytes32 expected = keccak256(abi.encode(block.chainid, address(vault), "cancel", id, address(0)));
+        assertEq(vault.actionDigest("cancel", id, address(0)), expected);
+        // a signature for cancel must not authorize audit, and vice versa
+        assertTrue(vault.actionDigest("audit", id, address(0)) != expected);
+        // audit digest binds the auditor
+        assertTrue(vault.actionDigest("audit", id, stranger) != vault.actionDigest("audit", id, company));
     }
 
     function test_claim_digest_binds_context() public {
@@ -173,18 +187,24 @@ contract CloakVestTest is Test {
         vault.claim(id, beneficiaryKey, bytes("sig"));
     }
 
-    function test_cancel_only_company() public {
+    function test_cancel_reverts_wrong_company_key() public {
         uint256 id = create();
-        vm.prank(stranger);
-        vm.expectRevert(CloakVest.NotCompany.selector);
-        vault.cancel(id);
+        verifier.setResult(true);
+        vm.expectRevert(CloakVest.BadKey.selector);
+        vault.cancel(id, bytes("wrong key"), bytes("sig"));
+    }
+
+    function test_cancel_reverts_bad_signature() public {
+        uint256 id = create();
+        verifier.setResult(false);
+        vm.expectRevert(CloakVest.BadSignature.selector);
+        vault.cancel(id, companyKey, bytes("sig"));
     }
 
     function test_cancel_blocks_claim() public {
         uint256 id = create();
-        vm.prank(company);
-        vault.cancel(id);
         verifier.setResult(true);
+        vault.cancel(id, companyKey, bytes("sig"));
         vm.warp(unlock);
         vm.prank(beneficiary);
         vm.expectRevert(CloakVest.AlreadySettled.selector);
@@ -193,23 +213,39 @@ contract CloakVestTest is Test {
 
     function test_cancel_twice_reverts() public {
         uint256 id = create();
-        vm.prank(company);
-        vault.cancel(id);
-        vm.prank(company);
+        verifier.setResult(true);
+        vault.cancel(id, companyKey, bytes("sig"));
         vm.expectRevert(CloakVest.AlreadySettled.selector);
-        vault.cancel(id);
+        vault.cancel(id, companyKey, bytes("sig"));
     }
 
-    function test_grant_audit_only_company() public {
+    function test_cancel_relayed_by_stranger_still_works() public {
+        // authorization is the ML-DSA signature, not msg.sender — anyone can relay
         uint256 id = create();
+        verifier.setResult(true);
         vm.prank(stranger);
-        vm.expectRevert(CloakVest.NotCompany.selector);
-        vault.grantAudit(id, stranger);
+        vault.cancel(id, companyKey, bytes("sig"));
+        (,,,, bool cancelled) = vault.allocationMeta(id);
+        assertTrue(cancelled);
+    }
+
+    function test_grant_audit_reverts_wrong_key() public {
+        uint256 id = create();
+        verifier.setResult(true);
+        vm.expectRevert(CloakVest.BadKey.selector);
+        vault.grantAudit(id, stranger, bytes("wrong key"), bytes("sig"));
+    }
+
+    function test_grant_audit_reverts_bad_signature() public {
+        uint256 id = create();
+        verifier.setResult(false);
+        vm.expectRevert(CloakVest.BadSignature.selector);
+        vault.grantAudit(id, stranger, companyKey, bytes("sig"));
     }
 
     function test_grant_audit_company_ok() public {
         uint256 id = create();
-        vm.prank(company);
-        vault.grantAudit(id, stranger);
+        verifier.setResult(true);
+        vault.grantAudit(id, stranger, companyKey, bytes("sig"));
     }
 }
