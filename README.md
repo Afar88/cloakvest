@@ -11,19 +11,27 @@
 No wallet, no signup, no setup: the demo uses a shared testnet-only wallet, pre-funded with testnet gas — just click through. Suggested path:
 
 1. **Generate post-quantum key** — one click, ML-DSA-65 keypair created in your browser (never leaves the device)
-2. **Company tab** — paste your key hash ("use my browser's PQ key"), pick an amount, set **0 days** for instant unlock, create the allocation. The amount is encrypted in your browser via the Zama relayer before it ever leaves — the chain stores only a ciphertext.
+2. **Company tab** — paste your key hash ("use my browser's PQ key"), pick an amount, set **0 days** for instant unlock, create the allocation. The amount is encrypted in your browser via the Zama relayer before it ever leaves — the chain stores only a ciphertext. Your own PQ key hash is registered as the company key: from this moment, cancelling the allocation or granting audit on it requires your ML-DSA signature — ECDSA cannot authorize either.
 3. **Beneficiary tab** — your allocation is open. **Claim with post-quantum signature** — the ML-DSA-65 signature is verified inside the contract on-chain.
-4. **Company tab → Grant selective disclosure** on your allocation id (leave the address empty to grant yourself), then **Auditor tab → Decrypt granted amount** — watch the ciphertext become a number only because you were explicitly granted access.
+4. **Company tab → Grant selective disclosure** on your allocation id (leave the address empty to grant yourself) — the grant itself is ML-DSA-signed — then **Auditor tab → Decrypt granted amount**: watch the ciphertext become a number only because you were explicitly granted access.
 
 Live contracts on BSC testnet (chainId 97):
 
 | Contract | Address |
 | --- | --- |
-| CloakVest | [`0xf29e8D588b277Dbcab18C41262B2781cDbF3D816`](https://testnet.bscscan.com/address/0xf29e8D588b277Dbcab18C41262B2781cDbF3D816) |
-| Confidential token (mock) | [`0xcced5fB88F58f93C362A747510075C014d277071`](https://testnet.bscscan.com/address/0xcced5fB88F58f93C362A747510075C014d277071) |
-| ML-DSA verifier | [`0x388A76003a5abB2a8E6713AF6976720143a35Ae2`](https://testnet.bscscan.com/address/0x388A76003a5abB2a8E6713AF6976720143a35Ae2) |
+| CloakVest | [`0x14EAd2CDBD266C86113f8933b4527675BD9D3778`](https://testnet.bscscan.com/address/0x14EAd2CDBD266C86113f8933b4527675BD9D3778) |
+| Confidential token (mock) | [`0x9C9AcDc2d49dC7F5F1272670167A3A7F560750E9`](https://testnet.bscscan.com/address/0x9C9AcDc2d49dC7F5F1272670167A3A7F560750E9) |
+| ML-DSA verifier | [`0x2B887367Ec57Ec6c7e316d93299e98B8661ba89d`](https://testnet.bscscan.com/address/0x2B887367Ec57Ec6c7e316d93299e98B8661ba89d) |
 
-Proof transactions: post-quantum claim verified on-chain — [`0xe71269cf…`](https://testnet.bscscan.com/tx/0xe71269cf5d329244d8e608b4ca8999ae62137d80357b6c43171628fe7d302e3f) (9.46M gas of Solidity ML-DSA verification; the Hooke precompile does it for 9,000) · encrypted allocation creation — [`0x1a14b115…`](https://testnet.bscscan.com/tx/0x1a14b1155821847041ce538201c7afbc2e6b2f02366745543394c4ae18042904) · browser-driven PQ claim — [`0x1bc2269f…`](https://testnet.bscscan.com/tx/0x1bc2269f3f9e169997c55b1a04157c429a3fc2b01b8e4c5f6ea08d68de3fce92)
+Proof transactions — all on the live contracts above, reproducible with `node scripts/pq_employer_proof.mjs`:
+
+| Proof | Transaction |
+| --- | --- |
+| Encrypted allocation created, company PQ key registered | [`0x1de49283…`](https://testnet.bscscan.com/tx/0x1de492832317ceaf14aaf5d487e3f89f41a805f20f9670a74ad46200063d1fd3) |
+| **Audit grant authorized by a real ML-DSA-65 signature** — selective disclosure that no ECDSA forgery can fake | [`0xe60f9aaf…`](https://testnet.bscscan.com/tx/0xe60f9aaf1df2a778dc9c1edf02ce9cdb7b28c7c8fe15f5348398d6cfd36e3134) |
+| **Cancellation authorized by a real ML-DSA-65 signature** — the employer action a quantum adversary most wants to forge | [`0x7b82eb17…`](https://testnet.bscscan.com/tx/0x7b82eb17c502412caa21c6b189727271838492734146e3f9a4346d9e127b324a) |
+| Post-quantum beneficiary claim verified on-chain (first deployment — same claim path, unchanged in the upgrade) | [`0xe71269cf…`](https://testnet.bscscan.com/tx/0xe71269cf5d329244d8e608b4ca8999ae62137d80357b6c43171628fe7d302e3f) |
+| Hooke precompile `0x71` returning correct verdicts for live ML-DSA-65 signatures | `node scripts/hooke_verify.mjs` — read-only, reproducible |
 
 ---
 
