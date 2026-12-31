@@ -36,12 +36,9 @@ export function provider() {
 }
 
 export async function signer(): Promise<ethers.Signer> {
-  // prefer an injected wallet; fall back to a demo key in localStorage
-  if ((window as any).ethereum) {
-    const bp = new ethers.BrowserProvider((window as any).ethereum)
-    await bp.send('eth_requestAccounts', [])
-    return bp.getSigner()
-  }
+  // The demo promises "no wallet, no signup" — always use the shared testnet
+  // key. An injected wallet (MetaMask) would have no testnet gas and break the
+  // click-through, so it is deliberately NOT preferred here.
   let key = localStorage.getItem('cloakvest_demo_key')
   if (!key) {
     // shared testnet-only demo wallet, pre-funded with test gas — visitors click straight through
