@@ -83,9 +83,35 @@ scripts/hooke_verify.mjs       live ML-DSA-65 verification through the Hooke pre
 web/                           landing (index) + app (/app.html) — separate pages
 ```
 
-Run the tests with `forge test` — they exercise the vault's claim/cancel/audit logic against
-mocks for the FHE coprocessor and verifier; the encrypted-input path itself is proven against
-the live coprocessor in the testnet transactions above.
+## Run it yourself
+
+1. **No install — the live demo**: https://cloakvest.vercel.app/app.html — the 60-second judge path at the top of this README.
+2. **Contract tests** (needs [Foundry](https://getfoundry.sh)):
+
+   ```bash
+   git clone https://github.com/Afar88/cloakvest && cd cloakvest
+   forge test          # 16 tests — claims, PQ-authorized cancel/audit, digest binding, stranger-relay
+   ```
+
+   The tests exercise the vault logic against mocks for the FHE coprocessor and verifier; the
+   encrypted-input path itself is proven against the live coprocessor in the testnet transactions above.
+3. **Verify a real ML-DSA-65 signature through the live Hooke precompile** — read-only, no keys needed:
+
+   ```bash
+   node scripts/hooke_verify.mjs   # returns 1 for a valid signature, 0 for a wrong message — per BEP-736
+   ```
+
+4. **Reproduce every proof transaction in the table above**:
+
+   ```bash
+   node scripts/pq_full_proof.mjs  # end-to-end against the deployed testnet contracts
+   ```
+
+5. **Web app locally**:
+
+   ```bash
+   cd web && npm ci && npm run dev
+   ```
 
 ## Claims are bind-once, verify-anywhere
 
