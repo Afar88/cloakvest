@@ -1,8 +1,14 @@
+<div align="center">
+
+<img src="web/public/favicon.svg" width="128" alt="CloakVest logo">
+
 # CloakVest
 
 **Confidential vesting, quantum-proof end-to-end — built on BNB Chain.**
 
-> Verify what matters. Reveal only what is necessary. — BNB Chain privacy whitepaper
+*Verify what matters. Reveal only what is necessary. — BNB Chain privacy whitepaper*
+
+</div>
 
 ## For judges — try it in 60 seconds
 
